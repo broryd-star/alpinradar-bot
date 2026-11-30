@@ -1,0 +1,29 @@
+name: Söndagsrapport Skidor
+
+on:
+  schedule:
+    # Körs varje söndag kl. 18:00 UTC (vilket är 19:00 svensk vintertid)
+    - cron: '0 18 * * 0'
+  # Gör att du även kan klicka "Run workflow" manuellt för att testa direkt!
+  workflow_dispatch:
+
+jobs:
+  send-snow-report:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Hämta kod
+        uses: actions/checkout@v4
+
+      - name: Installera Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Installera beroenden
+        run: pip install requests
+
+      - name: Kör snörapport och skicka mejl
+        env:
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          RECIPIENT_EMAIL: ${{ secrets.RECIPIENT_EMAIL }}
+        run: python snow_report.py
