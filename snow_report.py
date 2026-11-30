@@ -27,6 +27,8 @@ RESORTS = [
     {"name": "Hemsedal", "country": "Norge", "lat": 60.8628, "lon": 8.5519, "elev": 1450},
 ]
 
+DASHBOARD_URL = "https://<broryd-star>.github.io/alpinradar-bot/"
+
 def get_session():
     session = requests.Session()
     retry = Retry(
@@ -179,6 +181,12 @@ def build_html_email(results):
                 </thead>
                 <tbody>{make_rows(top_piste, 'piste_score')}</tbody>
             </table>
+
+        <div style="text-align: center; margin: 24px 0;">
+                <a href="{DASHBOARD_URL}" style="background: #0284c7; color: #ffffff; text-decoration: none; padding: 12px 24px; border-radius: 8px; font-weight: bold; font-size: 15px; display: inline-block;">
+                    📊 Öppna Live Dashboard & Grafer →
+                </a>
+            </div>
 
             <p style="font-size: 12px; color: #64748b; border-top: 1px solid #e2e8f0; padding-top: 14px;">
                 <strong>Obs för offpist:</strong> Kontrollera alltid lokal lavinprognos (EAWS / Varsom) innan du lämnar pistade nedfarter. Drevsnövarning för toppvalet ({top_offpiste[0]['name']}): <em>{top_offpiste[0]['warning']}</em>.
