@@ -206,7 +206,7 @@ def send_email(html_content, top_resort, top_snow):
             "Content-Type": "application/json"
         },
         json={
-            "from": "AlpinRadar <onboarding@resend.dev>",
+            "from": "Go2snow <onboarding@resend.dev>",
             "to": recipients,
             "subject": f"❄️ Snörapport: {top_resort} toppar med {top_snow} cm snö (6d)",
             "html": html_content
