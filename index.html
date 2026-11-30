@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>AlpinRadar Europa – Live Snö & Offpist</title>
+  <title>AlpinRadar Europa – Snödjup & Prognos</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <style>
@@ -20,19 +20,19 @@
           <span>❄️ Live Alpin Väderdata • Open-Meteo</span>
         </div>
         <h1 class="text-3xl md:text-4xl font-bold text-white">AlpinRadar Europa</h1>
-        <p class="text-slate-400 text-sm mt-1">3 dagar historisk nysnö + 3 dagars prognos på högsta åkhöjd</p>
+        <p class="text-slate-400 text-sm mt-1">Snödjup i & utanför pist samt nysnö senaste 3 och kommande 3 dagarna</p>
       </div>
-      <div class="flex gap-2">
-        <button onclick="setFilter('all')" id="btn-all" class="px-4 py-2 rounded-lg text-sm font-medium bg-sky-500 text-white transition">Alla orter</button>
-        <button onclick="setFilter('offpiste')" id="btn-offpiste" class="px-4 py-2 rounded-lg text-sm font-medium bg-slate-800 text-slate-300 hover:bg-slate-700 transition">🏔️ Topp Offpist</button>
-        <button onclick="setFilter('piste')" id="btn-piste" class="px-4 py-2 rounded-lg text-sm font-medium bg-slate-800 text-slate-300 hover:bg-slate-700 transition">🎿 Topp Pist</button>
+      <div class="flex flex-wrap gap-2">
+        <button onclick="setFilter('snow')" id="btn-snow" class="px-4 py-2 rounded-lg text-sm font-medium bg-sky-500 text-white transition">❄️ Mest nysnö (6d)</button>
+        <button onclick="setFilter('offpiste')" id="btn-offpiste" class="px-4 py-2 rounded-lg text-sm font-medium bg-slate-800 text-slate-300 hover:bg-slate-700 transition">🏔️ Djupast utanför pist</button>
+        <button onclick="setFilter('piste')" id="btn-piste" class="px-4 py-2 rounded-lg text-sm font-medium bg-slate-800 text-slate-300 hover:bg-slate-700 transition">🎿 Djupast i pist</button>
       </div>
     </div>
 
-    <!-- Status / Laddning -->
+    <!-- Laddningsindikator -->
     <div id="loader" class="glass rounded-2xl p-12 text-center my-8">
       <div class="inline-block animate-spin rounded-full h-8 w-8 border-4 border-sky-400 border-t-transparent mb-3"></div>
-      <p class="text-slate-300 font-medium">Hämtar realtidsdata från 18 europeiska bergstoppar...</p>
+      <p class="text-slate-300 font-medium">Hämtar aktuellt snödjup och prognos för 18 skidorter...</p>
     </div>
 
     <!-- Toppkort -->
@@ -45,13 +45,12 @@
           <thead>
             <tr class="border-b border-slate-700/80 text-xs uppercase text-slate-400 bg-slate-900/50">
               <th class="p-4">Skidort</th>
-              <th class="p-4 text-right">Senaste 3d</th>
+              <th class="p-4 text-right">Snödjup i pist</th>
+              <th class="p-4 text-right">Utanför pist (topp)</th>
+              <th class="p-4 text-right">Nysnö senaste 3d</th>
               <th class="p-4 text-right">Kommande 3d</th>
               <th class="p-4 text-right">Totalt (6d)</th>
-              <th class="p-4 text-right">Snödjup</th>
               <th class="p-4 text-right">Temp / Vind</th>
-              <th class="p-4 text-center">Offpist</th>
-              <th class="p-4 text-center">Pist</th>
             </tr>
           </thead>
           <tbody id="resort-rows" class="divide-y divide-slate-800/80 text-sm"></tbody>
@@ -69,7 +68,17 @@
           </div>
           <button onclick="document.getElementById('modal').classList.add('hidden')" class="text-slate-400 hover:text-white text-xl font-bold px-2">✕</button>
         </div>
-        <div class="h-64 w-full">
+        <div class="grid grid-cols-2 gap-3 mb-4">
+          <div class="p-3 rounded-xl bg-slate-800/70 border border-slate-700/50">
+            <div class="text-xs text-slate-400">Snödjup i pist (mellanhöjd)</div>
+            <div id="modal-piste-depth" class="text-xl font-bold text-emerald-400 mt-0.5"></div>
+          </div>
+          <div class="p-3 rounded-xl bg-slate-800/70 border border-slate-700/50">
+            <div class="text-xs text-slate-400">Snödjup utanför pist (topp)</div>
+            <div id="modal-offpiste-depth" class="text-xl font-bold text-sky-400 mt-0.5"></div>
+          </div>
+        </div>
+        <div class="h-60 w-full">
           <canvas id="snowChart"></canvas>
         </div>
         <div id="modal-warning" class="mt-4 p-3 rounded-xl bg-slate-800/80 text-xs text-slate-300"></div>
@@ -78,64 +87,75 @@
   </div>
 
   <script>
+    // Varje ort har både pisthöjd (pisteElev) och topphöjd för offpist (topElev)
     const RESORTS = [
-      { name: "Chamonix", country: "Frankrike", lat: 45.9237, lon: 6.8694, elev: 3275 },
-      { name: "Val d'Isère", country: "Frankrike", lat: 45.4480, lon: 6.9800, elev: 3456 },
-      { name: "Val Thorens", country: "Frankrike", lat: 45.2980, lon: 6.5800, elev: 3230 },
-      { name: "La Grave", country: "Frankrike", lat: 45.0467, lon: 6.3056, elev: 3550 },
-      { name: "St. Anton", country: "Österrike", lat: 47.1296, lon: 10.2682, elev: 2811 },
-      { name: "Ischgl", country: "Österrike", lat: 47.0103, lon: 10.2881, elev: 2872 },
-      { name: "Sölden", country: "Österrike", lat: 46.9655, lon: 11.0076, elev: 3340 },
-      { name: "Obertauern", country: "Österrike", lat: 47.2483, lon: 13.5586, elev: 2313 },
-      { name: "Engelberg", country: "Schweiz", lat: 46.8211, lon: 8.4013, elev: 3020 },
-      { name: "Verbier", country: "Schweiz", lat: 46.0961, lon: 7.2286, elev: 3330 },
-      { name: "Zermatt", country: "Schweiz", lat: 46.0207, lon: 7.7491, elev: 3883 },
-      { name: "Andermatt", country: "Schweiz", lat: 46.6347, lon: 8.5936, elev: 2961 },
-      { name: "Cervinia", country: "Italien", lat: 45.9344, lon: 7.6311, elev: 3480 },
-      { name: "Cortina d'Ampezzo", country: "Italien", lat: 46.5405, lon: 12.1357, elev: 2930 },
-      { name: "Alagna / Monterosa", country: "Italien", lat: 45.8539, lon: 7.9372, elev: 3275 },
-      { name: "Åre", country: "Sverige", lat: 63.3990, lon: 13.0815, elev: 1274 },
-      { name: "Riksgränsen", country: "Sverige", lat: 68.4267, lon: 18.1264, elev: 909 },
-      { name: "Hemsedal", country: "Norge", lat: 60.8628, lon: 8.5519, elev: 1450 }
+      { name: "Chamonix", country: "Frankrike", lat: 45.9237, lon: 6.8694, pisteElev: 2000, topElev: 3275 },
+      { name: "Val d'Isère", country: "Frankrike", lat: 45.4480, lon: 6.9800, pisteElev: 2300, topElev: 3456 },
+      { name: "Val Thorens", country: "Frankrike", lat: 45.2980, lon: 6.5800, pisteElev: 2300, topElev: 3230 },
+      { name: "La Grave", country: "Frankrike", lat: 45.0467, lon: 6.3056, pisteElev: 2100, topElev: 3550 },
+      { name: "St. Anton", country: "Österrike", lat: 47.1296, lon: 10.2682, pisteElev: 1850, topElev: 2811 },
+      { name: "Ischgl", country: "Österrike", lat: 47.0103, lon: 10.2881, pisteElev: 2000, topElev: 2872 },
+      { name: "Sölden", country: "Österrike", lat: 46.9655, lon: 11.0076, pisteElev: 2100, topElev: 3340 },
+      { name: "Obertauern", country: "Österrike", lat: 47.2483, lon: 13.5586, pisteElev: 1750, topElev: 2313 },
+      { name: "Engelberg", country: "Schweiz", lat: 46.8211, lon: 8.4013, pisteElev: 1800, topElev: 3020 },
+      { name: "Verbier", country: "Schweiz", lat: 46.0961, lon: 7.2286, pisteElev: 2200, topElev: 3330 },
+      { name: "Zermatt", country: "Schweiz", lat: 46.0207, lon: 7.7491, pisteElev: 2500, topElev: 3883 },
+      { name: "Andermatt", country: "Schweiz", lat: 46.6347, lon: 8.5936, pisteElev: 1900, topElev: 2961 },
+      { name: "Cervinia", country: "Italien", lat: 45.9344, lon: 7.6311, pisteElev: 2300, topElev: 3480 },
+      { name: "Cortina d'Ampezzo", country: "Italien", lat: 46.5405, lon: 12.1357, pisteElev: 1800, topElev: 2930 },
+      { name: "Alagna / Monterosa", country: "Italien", lat: 45.8539, lon: 7.9372, pisteElev: 2050, topElev: 3275 },
+      { name: "Åre", country: "Sverige", lat: 63.3990, lon: 13.0815, pisteElev: 750, topElev: 1274 },
+      { name: "Riksgränsen", country: "Sverige", lat: 68.4267, lon: 18.1264, pisteElev: 600, topElev: 909 },
+      { name: "Hemsedal", country: "Norge", lat: 60.8628, lon: 8.5519, pisteElev: 950, topElev: 1450 }
     ];
 
     let processedData = [];
-    let currentFilter = 'all';
+    let currentFilter = 'snow';
     let chartInstance = null;
 
-    async function loadWeather() {
+    async function fetchBatch(elevKey, includeDaily) {
       const batchSize = 6;
-      const rawResults = [];
-
+      const results = [];
       for (let i = 0; i < RESORTS.length; i += batchSize) {
         const batch = RESORTS.slice(i, i + batchSize);
         const lats = batch.map(r => r.lat).join(',');
         const lons = batch.map(r => r.lon).join(',');
-        const elevs = batch.map(r => r.elev).join(',');
+        const elevs = batch.map(r => r[elevKey]).join(',');
 
-        const url = `https://api.open-meteo.com/v1/forecast?latitude=${lats}&longitude=${lons}&elevation=${elevs}&daily=snowfall_sum,temperature_2m_max,wind_speed_10m_max&current=snow_depth&past_days=3&forecast_days=4&timezone=Europe%2FBerlin`;
+        const params = includeDaily
+          ? `daily=snowfall_sum,temperature_2m_max,wind_speed_10m_max&current=snow_depth&past_days=3&forecast_days=4&timezone=Europe%2FBerlin`
+          : `current=snow_depth`;
+
+        const url = `https://api.open-meteo.com/v1/forecast?latitude=${lats}&longitude=${lons}&elevation=${elevs}&${params}`;
         const res = await fetch(url);
         const json = await res.json();
-        rawResults.push(...(Array.isArray(json) ? json : [json]));
+        results.push(...(Array.isArray(json) ? json : [json]));
       }
+      return results;
+    }
+
+    async function loadWeather() {
+      // Hämtar toppdata (offpist + prognos) och pisthöjdsdata parallellt
+      const [topResults, pisteResults] = await Promise.all([
+        fetchBatch('topElev', true),
+        fetchBatch('pisteElev', false)
+      ]);
 
       processedData = RESORTS.map((resort, idx) => {
-        const d = rawResults[idx].daily;
+        const d = topResults[idx].daily;
         const past3 = +(d.snowfall_sum.slice(0, 3).reduce((a, b) => a + (b || 0), 0)).toFixed(1);
         const next3 = +(d.snowfall_sum.slice(3, 6).reduce((a, b) => a + (b || 0), 0)).toFixed(1);
         const total6 = +(past3 + next3).toFixed(1);
-        const depthCm = Math.round(((rawResults[idx].current?.snow_depth) || 0) * 100);
+
+        const offpisteDepthCm = Math.round(((topResults[idx].current?.snow_depth) || 0) * 100);
+        const pisteDepthCm = Math.round(((pisteResults[idx].current?.snow_depth) || 0) * 100);
+
         const avgTemp = +(d.temperature_2m_max.slice(3, 6).reduce((a, b) => a + (b || 0), 0) / 3).toFixed(1);
         const maxWind = +(Math.max(...d.wind_speed_10m_max.slice(3, 6))).toFixed(1);
 
-        let offpiste = Math.min(100, Math.round((past3 * 1.4) + (next3 * 1.6) + (avgTemp < -2 ? 15 : (avgTemp < 1 ? 5 : -10)) - (maxWind > 50 ? 15 : 0)));
-        offpiste = Math.max(0, offpiste);
-
-        const piste = Math.min(100, Math.round(Math.min(45, depthCm / 3.5) + Math.min(30, total6 * 0.8) + (avgTemp < 0 ? 15 : 0) + (maxWind < 30 ? 10 : 0)));
-
         return {
           ...resort,
-          past3, next3, total6, depthCm, avgTemp, maxWind, offpiste, piste,
+          past3, next3, total6, offpisteDepthCm, pisteDepthCm, avgTemp, maxWind,
           dates: d.time.slice(0, 6),
           dailySnow: d.snowfall_sum.slice(0, 6).map(v => +(v || 0).toFixed(1))
         };
@@ -149,32 +169,32 @@
     }
 
     function renderHighlights() {
-      const bestOffpiste = [...processedData].sort((a, b) => b.offpiste - a.offpiste)[0];
-      const bestPiste = [...processedData].sort((a, b) => b.piste - a.piste)[0];
-      const mostSnow = [...processedData].sort((a, b) => b.next3 - a.next3)[0];
+      const mostSnowNext3 = [...processedData].sort((a, b) => b.next3 - a.next3)[0];
+      const deepestOffpiste = [...processedData].sort((a, b) => b.offpisteDepthCm - a.offpisteDepthCm)[0];
+      const deepestPiste = [...processedData].sort((a, b) => b.pisteDepthCm - a.pisteDepthCm)[0];
 
       document.getElementById('highlights').innerHTML = `
         <div class="glass rounded-2xl p-5 border-l-4 border-sky-400">
-          <div class="text-xs text-sky-400 font-semibold uppercase">🏔️ Bäst Offpist Just Nu</div>
-          <div class="text-2xl font-bold mt-1">${bestOffpiste.name}</div>
-          <div class="text-slate-400 text-sm">${bestOffpiste.country} • Offpist-index: <span class="text-white font-bold">${bestOffpiste.offpiste}/100</span></div>
-        </div>
-        <div class="glass rounded-2xl p-5 border-l-4 border-emerald-400">
-          <div class="text-xs text-emerald-400 font-semibold uppercase">🎿 Bäst Pistförhållanden</div>
-          <div class="text-2xl font-bold mt-1">${bestPiste.name}</div>
-          <div class="text-slate-400 text-sm">${bestPiste.country} • Pist-index: <span class="text-white font-bold">${bestPiste.piste}/100</span></div>
+          <div class="text-xs text-sky-400 font-semibold uppercase">❄️ Mest Snö Kommande 3d</div>
+          <div class="text-2xl font-bold mt-1">${mostSnowNext3.name} (+${mostSnowNext3.next3} cm)</div>
+          <div class="text-slate-400 text-sm">${mostSnowNext3.country} • Senaste 3d: +${mostSnowNext3.past3} cm</div>
         </div>
         <div class="glass rounded-2xl p-5 border-l-4 border-indigo-400">
-          <div class="text-xs text-indigo-400 font-semibold uppercase">❄️ Mest Snö Kommande 3d</div>
-          <div class="text-2xl font-bold mt-1">${mostSnow.name} (+${mostSnow.next3} cm)</div>
-          <div class="text-slate-400 text-sm">${mostSnow.country} • Snödjup: ${mostSnow.depthCm} cm</div>
+          <div class="text-xs text-indigo-400 font-semibold uppercase">🏔️ Djupast Utanför Pist (Topp)</div>
+          <div class="text-2xl font-bold mt-1">${deepestOffpiste.name} (${deepestOffpiste.offpisteDepthCm} cm)</div>
+          <div class="text-slate-400 text-sm">${deepestOffpiste.country} • Mätt på ${deepestOffpiste.topElev} m ö.h.</div>
+        </div>
+        <div class="glass rounded-2xl p-5 border-l-4 border-emerald-400">
+          <div class="text-xs text-emerald-400 font-semibold uppercase">🎿 Djupast i Pist</div>
+          <div class="text-2xl font-bold mt-1">${deepestPiste.name} (${deepestPiste.pisteDepthCm} cm)</div>
+          <div class="text-slate-400 text-sm">${deepestPiste.country} • Mätt på ${deepestPiste.pisteElev} m ö.h.</div>
         </div>
       `;
     }
 
     function setFilter(filter) {
       currentFilter = filter;
-      ['all', 'offpiste', 'piste'].forEach(f => {
+      ['snow', 'offpiste', 'piste'].forEach(f => {
         const btn = document.getElementById('btn-' + f);
         btn.className = f === filter
           ? 'px-4 py-2 rounded-lg text-sm font-medium bg-sky-500 text-white transition'
@@ -185,23 +205,22 @@
 
     function renderTable() {
       let list = [...processedData];
-      if (currentFilter === 'offpiste') list.sort((a, b) => b.offpiste - a.offpiste);
-      else if (currentFilter === 'piste') list.sort((a, b) => b.piste - a.piste);
+      if (currentFilter === 'offpiste') list.sort((a, b) => b.offpisteDepthCm - a.offpisteDepthCm);
+      else if (currentFilter === 'piste') list.sort((a, b) => b.pisteDepthCm - a.pisteDepthCm);
       else list.sort((a, b) => b.total6 - a.total6);
 
-      document.getElementById('resort-rows').innerHTML = list.map((r, i) => `
+      document.getElementById('resort-rows').innerHTML = list.map(r => `
         <tr onclick="openModal('${r.name.replace("'", "\\'")}')" class="hover:bg-slate-800/60 cursor-pointer transition">
           <td class="p-4">
             <div class="font-bold text-white">${r.name}</div>
-            <div class="text-xs text-slate-400">${r.country} • ${r.elev} m ö.h.</div>
+            <div class="text-xs text-slate-400">${r.country} • Pist ${r.pisteElev}m / Topp ${r.topElev}m</div>
           </td>
+          <td class="p-4 text-right font-semibold text-emerald-400">${r.pisteDepthCm} cm</td>
+          <td class="p-4 text-right font-semibold text-indigo-300">${r.offpisteDepthCm} cm</td>
           <td class="p-4 text-right text-slate-300">+${r.past3} cm</td>
           <td class="p-4 text-right font-bold text-sky-400">+${r.next3} cm</td>
           <td class="p-4 text-right font-semibold text-white">${r.total6} cm</td>
-          <td class="p-4 text-right text-slate-300">${r.depthCm} cm</td>
           <td class="p-4 text-right text-slate-300">${r.avgTemp}°C / ${r.maxWind} km/h</td>
-          <td class="p-4 text-center"><span class="px-2.5 py-1 rounded-full text-xs font-bold bg-sky-500/20 text-sky-300">${r.offpiste}</span></td>
-          <td class="p-4 text-center"><span class="px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-300">${r.piste}</span></td>
         </tr>
       `).join('');
     }
@@ -210,9 +229,12 @@
       const r = processedData.find(item => item.name === name);
       if (!r) return;
       document.getElementById('modal-title').innerText = `${r.name} (${r.country})`;
-      document.getElementById('modal-subtitle').innerText = `Topphöjd: ${r.elev} m ö.h. • Totalt snödjup: ${r.depthCm} cm`;
+      document.getElementById('modal-subtitle').innerText = `Snöfall dag för dag på ${r.topElev} m ö.h.`;
+      document.getElementById('modal-piste-depth').innerText = `${r.pisteDepthCm} cm (${r.pisteElev} m)`;
+      document.getElementById('modal-offpiste-depth').innerText = `${r.offpisteDepthCm} cm (${r.topElev} m)`;
+      
       document.getElementById('modal-warning').innerHTML = (r.total6 > 25 && r.maxWind > 40)
-        ? `⚠️ <strong>Vindtransport:</strong> Kraftig vind (${r.maxWind} km/h) i kombination med nysnö ökar risken för instabila drevsnöflak. Kontrollera lokal lavinprognos.`
+        ? `⚠️ <strong>Vindtransport:</strong> Kraftig vind (${r.maxWind} km/h) i kombination med nysnö ökar risken för drevsnöflak utanför pist. Kontrollera lokal lavinprognos.`
         : `ℹ️ <strong>Vindbild:</strong> Maxvind ${r.maxWind} km/h kommande 3 dagar. Kontrollera alltid lokal lavinprognos innan offpiståkning.`;
 
       document.getElementById('modal').classList.remove('hidden');
