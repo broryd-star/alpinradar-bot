@@ -1,5 +1,8 @@
 import os
+import time
 import requests
+from requests.adapters import HTTPAdapter
+from urllib3.util.retry import Retry
 from datetime import datetime
 
 # 1. Lista över 18 europeiska skidorter (namn, land, lat, lon, högsta åkhöjd m ö.h.)
@@ -24,21 +27,48 @@ RESORTS = [
     {"name": "Hemsedal", "country": "Norge", "lat": 60.8628, "lon": 8.5519, "elev": 1450},
 ]
 
-def fetch_weather_data():
-    lats = ",".join(str(r["lat"]) for r in RESORTS)
-    lons = ",".join(str(r["lon"]) for r in RESORTS)
-    elevs = ",".join(str(r["elev"]) for r in RESORTS)
-
-    url = (
-        f"https://api.open-meteo.com/v1/forecast?"
-        f"latitude={lats}&longitude={lons}&elevation={elevs}"
-        f"&daily=snowfall_sum,temperature_2m_max,temperature_2m_min,wind_speed_10m_max,sunshine_duration"
-        f"&hourly=snow_depth"
-        f"&past_days=3&forecast_days=4&timezone=Europe%2FBerlin"
+def get_session():
+    session = requests.Session()
+    retry = Retry(
+        total=3,
+        backoff_factor=2,
+        status_forcelist=[429, 500, 502, 503, 504],
     )
-    response = requests.get(url, timeout=20)
-    response.raise_for_status()
-    return response.json()
+    adapter = HTTPAdapter(max_retries=retry)
+    session.mount("https://", adapter)
+    return session
+
+def fetch_weather_data():
+    session = get_session()
+    all_data = []
+    batch_size = 6  # Hämtar 6 orter åt gången för snabba, stabila svar
+
+    for i in range(0, len(RESORTS), batch_size):
+        batch = RESORTS[i:i + batch_size]
+        lats = ",".join(str(r["lat"]) for r in batch)
+        lons = ",".join(str(r["lon"]) for r in batch)
+        elevs = ",".join(str(r["elev"]) for r in batch)
+
+        url = (
+            f"https://api.open-meteo.com/v1/forecast?"
+            f"latitude={lats}&longitude={lons}&elevation={elevs}"
+            f"&daily=snowfall_sum,temperature_2m_max,temperature_2m_min,wind_speed_10m_max,sunshine_duration"
+            f"&current=snow_depth"
+            f"&past_days=3&forecast_days=4&timezone=Europe%2FBerlin"
+        )
+        print(f"Hämtar batch {i // batch_size + 1} av {len(RESORTS) // batch_size}...")
+        response = session.get(url, timeout=45)
+        response.raise_for_status()
+        batch_json = response.json()
+        
+        if isinstance(batch_json, list):
+            all_data.extend(batch_json)
+        else:
+            all_data.append(batch_json)
+            
+        time.sleep(0.5)  # Liten paus så vi är snälla mot API:et
+
+    return all_data
 
 def analyze_resorts(api_data):
     results = []
@@ -47,17 +77,19 @@ def analyze_resorts(api_data):
         daily = data["daily"]
         
         # Index 0, 1, 2 = 3 senaste dagarna | Index 3, 4, 5 = 3 kommande dagarna
-        past_3d_snow = round(sum(daily["snowfall_sum"][0:3]), 1)
-        next_3d_snow = round(sum(daily["snowfall_sum"][3:6]), 1)
+        past_3d_snow = round(sum(v or 0 for v in daily["snowfall_sum"][0:3]), 1)
+        next_3d_snow = round(sum(v or 0 for v in daily["snowfall_sum"][3:6]), 1)
         total_6d_snow = round(past_3d_snow + next_3d_snow, 1)
 
-        # Aktuellt snödjup (mitt på dagen idag, index 72 i timdatan)
-        snow_depths = [d for d in data["hourly"]["snow_depth"] if d is not None]
-        current_depth_cm = round((snow_depths[len(snow_depths)//2] if snow_depths else 0) * 100)
+        # Aktuellt snödjup från 'current' (omvandlas från meter till cm)
+        raw_depth = data.get("current", {}).get("snow_depth") or 0
+        current_depth_cm = round(raw_depth * 100)
 
         # Snitt-maxtemperatur och maxvind kommande 3 dagar
-        avg_max_temp = round(sum(daily["temperature_2m_max"][3:6]) / 3, 1)
-        max_wind = round(max(daily["wind_speed_10m_max"][3:6]), 1)
+        temps = [v for v in daily["temperature_2m_max"][3:6] if v is not None]
+        winds = [v for v in daily["wind_speed_10m_max"][3:6] if v is not None]
+        avg_max_temp = round(sum(temps) / len(temps), 1) if temps else 0.0
+        max_wind = round(max(winds), 1) if winds else 0.0
 
         # Offpist-poäng (0-100): belönar nysnö + kallsnö, drar av vid stormvind
         offpiste_score = min(100, round(
@@ -172,8 +204,10 @@ def send_email(html_content, top_resort, top_snow):
             "subject": f"❄️ Snörapport: {top_resort} toppar med {top_snow} cm snö",
             "html": html_content
         },
-        timeout=15
+        timeout=20
     )
+    if not res.ok:
+        print("Fel från Resend:", res.status_code, res.text)
     res.raise_for_status()
     print("Mejl skickat! Svar:", res.json())
 
