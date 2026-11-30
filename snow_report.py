@@ -27,7 +27,7 @@ RESORTS = [
     {"name": "Hemsedal", "country": "Norge", "lat": 60.8628, "lon": 8.5519, "elev": 1450},
 ]
 
-DASHBOARD_URL = "https://<broryd-star>.github.io/alpinradar-bot/"
+DASHBOARD_URL = "https://broryd-star.github.io/alpinradar-bot/"
 
 def get_session():
     session = requests.Session()
