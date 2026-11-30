@@ -7,51 +7,58 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
   <style>
-    body { background-color: #0b1120; color: #f8fafc; font-family: system-ui, -apple-system, sans-serif; }
-    .glass { background: rgba(30, 41, 59, 0.7); backdrop-filter: blur(12px); border: 1px solid rgba(148, 163, 184, 0.15); }
+    body { background-color: #0b1120; color: #f8fafc; font-family: system-ui, -apple-system, sans-serif; -webkit-tap-highlight-color: transparent; }
+    .glass { background: rgba(30, 41, 59, 0.75); backdrop-filter: blur(12px); border: 1px solid rgba(148, 163, 184, 0.15); }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
   </style>
 </head>
-<body class="min-h-screen p-4 md:p-8">
+<body class="min-h-screen p-3.5 sm:p-6 md:p-8">
   <div class="max-w-6xl mx-auto">
     <!-- Header -->
-    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-8">
+    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-5 md:mb-8">
       <div>
-        <div class="flex items-center gap-2 text-sky-400 text-sm font-semibold tracking-wider uppercase mb-1">
+        <div class="flex items-center gap-2 text-sky-400 text-xs sm:text-sm font-semibold tracking-wider uppercase mb-1">
           <span>❄️ Live Alpin Väderdata • Open-Meteo</span>
         </div>
-        <h1 class="text-3xl md:text-4xl font-bold text-white">AlpinRadar Europa</h1>
-        <p class="text-slate-400 text-sm mt-1">Snödjup i & utanför pist samt nysnö senaste 3 och kommande 3 dagarna</p>
+        <h1 class="text-2xl sm:text-3xl md:text-4xl font-bold text-white tracking-tight">AlpinRadar Europa</h1>
+        <p class="text-slate-400 text-xs sm:text-sm mt-1">Snödjup i & utanför pist samt nysnö senaste 3 och kommande 3 dagarna</p>
       </div>
-      <div class="flex flex-wrap gap-2">
-        <button onclick="setFilter('snow')" id="btn-snow" class="px-4 py-2 rounded-lg text-sm font-medium bg-sky-500 text-white transition">❄️ Mest nysnö (6d)</button>
-        <button onclick="setFilter('offpiste')" id="btn-offpiste" class="px-4 py-2 rounded-lg text-sm font-medium bg-slate-800 text-slate-300 hover:bg-slate-700 transition">🏔️ Djupast utanför pist</button>
-        <button onclick="setFilter('piste')" id="btn-piste" class="px-4 py-2 rounded-lg text-sm font-medium bg-slate-800 text-slate-300 hover:bg-slate-700 transition">🎿 Djupast i pist</button>
+      
+      <!-- Filterknappar (horisontellt scrollbara på små mobiler) -->
+      <div class="flex gap-2 overflow-x-auto no-scrollbar pb-1 md:pb-0">
+        <button onclick="setFilter('snow')" id="btn-snow" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium bg-sky-500 text-white transition whitespace-nowrap">❄️ Mest nysnö (6d)</button>
+        <button onclick="setFilter('offpiste')" id="btn-offpiste" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium bg-slate-800 text-slate-300 hover:bg-slate-700 transition whitespace-nowrap">🏔️ Djupast utanför pist</button>
+        <button onclick="setFilter('piste')" id="btn-piste" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium bg-slate-800 text-slate-300 hover:bg-slate-700 transition whitespace-nowrap">🎿 Djupast i pist</button>
       </div>
     </div>
 
     <!-- Laddningsindikator -->
-    <div id="loader" class="glass rounded-2xl p-12 text-center my-8">
+    <div id="loader" class="glass rounded-2xl p-10 text-center my-6">
       <div class="inline-block animate-spin rounded-full h-8 w-8 border-4 border-sky-400 border-t-transparent mb-3"></div>
-      <p class="text-slate-300 font-medium">Hämtar aktuellt snödjup och prognos för 18 skidorter...</p>
+      <p class="text-slate-300 text-sm font-medium">Hämtar aktuellt snödjup och prognos för 18 skidorter...</p>
     </div>
 
-    <!-- Enkel prenumerationsbox -->
-    <div class="glass rounded-2xl p-5 mb-8 flex flex-col sm:flex-row items-center justify-between gap-4 border border-sky-500/30">
+    <!-- Prenumerationsbox (fullbreddsknapp på mobil) -->
+    <div class="glass rounded-2xl p-4 sm:p-5 mb-6 md:mb-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3.5 border border-sky-500/30">
       <div>
-        <h3 class="text-base font-bold text-white">📬 Få söndagsrapporten direkt i inkorgen</h3>
-        <p class="text-slate-400 text-xs mt-0.5">Varje söndag kl. 19:00 skickar vi en sammanfattning av snöläget i pist och offpist.</p>
+        <h3 class="text-sm sm:text-base font-bold text-white">📬 Få söndagsrapporten direkt i inkorgen</h3>
+        <p class="text-slate-400 text-xs mt-0.5 leading-relaxed">Varje söndag kl. 19:00 skickar vi en sammanfattning av snöläget i pist och offpist.</p>
       </div>
       <a href="https://6f209dd9.sibforms.com/serve/MUIFAHukvf3ixRKsvFLxls1QLnISSf373r2Z2_aGH9vp9zxMvQTsS-zkVltjapIwG8Cdm0loMhzZ2fGXB-b4z_lg7XtEoLlwXVPMOqziLRPRoqo3UbvSQSZt7aboOk1jIjDn0jJXOALECKOJxRpeD9KOuL_JUKv0Z75ldu3AfyfbQ8i2UBvb_xWpGsqoXrXtZ7HBe_SuTDw-KxsWDw==" target="_blank"
-        class="px-5 py-2.5 rounded-lg bg-sky-500 hover:bg-sky-400 text-white font-semibold text-sm transition whitespace-nowrap">
+        class="w-full sm:w-auto text-center px-5 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 active:scale-[0.99] text-white font-semibold text-sm transition whitespace-nowrap">
         Prenumerera gratis →
       </a>
     </div>
     
     <!-- Toppkort -->
-    <div id="highlights" class="hidden grid grid-cols-1 md:grid-cols-3 gap-4 mb-8"></div>
+    <div id="highlights" class="hidden grid grid-cols-1 md:grid-cols-3 gap-3 sm:gap-4 mb-6 md:mb-8"></div>
 
-    <!-- Tabell -->
-    <div id="table-container" class="hidden glass rounded-2xl overflow-hidden shadow-xl">
+    <!-- MOBILVY: Kompakta kort (visas endast under md / 768px) -->
+    <div id="mobile-cards" class="hidden md:hidden space-y-3"></div>
+
+    <!-- DESKTOPVY: Bred tabell (visas endast från md / 768px och uppåt) -->
+    <div id="table-container" class="hidden md:block glass rounded-2xl overflow-hidden shadow-xl">
       <div class="overflow-x-auto">
         <table class="w-full text-left border-collapse">
           <thead>
@@ -70,30 +77,31 @@
       </div>
     </div>
 
-    <!-- Detaljmodal med graf -->
-    <div id="modal" class="hidden fixed inset-0 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4 z-50" onclick="closeModal(event)">
-      <div class="glass bg-slate-900 rounded-2xl max-w-xl w-full p-6 shadow-2xl" onclick="event.stopPropagation()">
+    <!-- Detaljmodal med graf (anpassad för mobilskärmar) -->
+    <div id="modal" class="hidden fixed inset-0 bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4 z-50" onclick="closeModal(event)">
+      <div class="glass bg-slate-900 rounded-t-3xl sm:rounded-2xl max-w-xl w-full p-5 sm:p-6 shadow-2xl border-t sm:border border-slate-700/80 max-h-[90vh] overflow-y-auto" onclick="event.stopPropagation()">
+        <div class="w-10 h-1 bg-slate-700 rounded-full mx-auto mb-4 sm:hidden"></div>
         <div class="flex justify-between items-start mb-4">
           <div>
-            <h2 id="modal-title" class="text-2xl font-bold text-white"></h2>
-            <p id="modal-subtitle" class="text-slate-400 text-sm"></p>
+            <h2 id="modal-title" class="text-xl sm:text-2xl font-bold text-white"></h2>
+            <p id="modal-subtitle" class="text-slate-400 text-xs sm:text-sm mt-0.5"></p>
           </div>
-          <button onclick="document.getElementById('modal').classList.add('hidden')" class="text-slate-400 hover:text-white text-xl font-bold px-2">✕</button>
+          <button onclick="document.getElementById('modal').classList.add('hidden')" class="text-slate-400 hover:text-white bg-slate-800/80 rounded-lg text-lg font-bold px-2.5 py-1">✕</button>
         </div>
-        <div class="grid grid-cols-2 gap-3 mb-4">
+        <div class="grid grid-cols-2 gap-2.5 sm:gap-3 mb-4">
           <div class="p-3 rounded-xl bg-slate-800/70 border border-slate-700/50">
-            <div class="text-xs text-slate-400">Snödjup i pist (mellanhöjd)</div>
-            <div id="modal-piste-depth" class="text-xl font-bold text-emerald-400 mt-0.5"></div>
+            <div class="text-[11px] sm:text-xs text-slate-400">Snödjup i pist</div>
+            <div id="modal-piste-depth" class="text-base sm:text-xl font-bold text-emerald-400 mt-0.5"></div>
           </div>
           <div class="p-3 rounded-xl bg-slate-800/70 border border-slate-700/50">
-            <div class="text-xs text-slate-400">Snödjup utanför pist (topp)</div>
-            <div id="modal-offpiste-depth" class="text-xl font-bold text-sky-400 mt-0.5"></div>
+            <div class="text-[11px] sm:text-xs text-slate-400">Utanför pist (topp)</div>
+            <div id="modal-offpiste-depth" class="text-base sm:text-xl font-bold text-indigo-400 mt-0.5"></div>
           </div>
         </div>
-        <div class="h-60 w-full">
+        <div class="h-52 sm:h-60 w-full">
           <canvas id="snowChart"></canvas>
         </div>
-        <div id="modal-warning" class="mt-4 p-3 rounded-xl bg-slate-800/80 text-xs text-slate-300"></div>
+        <div id="modal-warning" class="mt-4 p-3 rounded-xl bg-slate-800/80 text-xs text-slate-300 leading-relaxed"></div>
       </div>
     </div>
   </div>
@@ -173,9 +181,9 @@
 
       document.getElementById('loader').classList.add('hidden');
       document.getElementById('highlights').classList.remove('hidden');
-      document.getElementById('table-container').classList.remove('hidden');
+      document.getElementById('mobile-cards').classList.remove('hidden');
       renderHighlights();
-      renderTable();
+      renderList();
     }
 
     function renderHighlights() {
@@ -184,20 +192,20 @@
       const deepestPiste = [...processedData].sort((a, b) => b.pisteDepthCm - a.pisteDepthCm)[0];
 
       document.getElementById('highlights').innerHTML = `
-        <div class="glass rounded-2xl p-5 border-l-4 border-sky-400">
-          <div class="text-xs text-sky-400 font-semibold uppercase">❄️ Mest Snö Kommande 3d</div>
-          <div class="text-2xl font-bold mt-1">${mostSnowNext3.name} (+${mostSnowNext3.next3} cm)</div>
-          <div class="text-slate-400 text-sm">${mostSnowNext3.country} • Senaste 3d: +${mostSnowNext3.past3} cm</div>
+        <div class="glass rounded-2xl p-4 sm:p-5 border-l-4 border-sky-400">
+          <div class="text-[11px] sm:text-xs text-sky-400 font-semibold uppercase">❄️ Mest Snö Kommande 3d</div>
+          <div class="text-xl sm:text-2xl font-bold mt-0.5">${mostSnowNext3.name} <span class="text-sky-400">(+${mostSnowNext3.next3} cm)</span></div>
+          <div class="text-slate-400 text-xs sm:text-sm mt-0.5">${mostSnowNext3.country} • Senaste 3d: +${mostSnowNext3.past3} cm</div>
         </div>
-        <div class="glass rounded-2xl p-5 border-l-4 border-indigo-400">
-          <div class="text-xs text-indigo-400 font-semibold uppercase">🏔️ Djupast Utanför Pist (Topp)</div>
-          <div class="text-2xl font-bold mt-1">${deepestOffpiste.name} (${deepestOffpiste.offpisteDepthCm} cm)</div>
-          <div class="text-slate-400 text-sm">${deepestOffpiste.country} • Mätt på ${deepestOffpiste.topElev} m ö.h.</div>
+        <div class="glass rounded-2xl p-4 sm:p-5 border-l-4 border-indigo-400">
+          <div class="text-[11px] sm:text-xs text-indigo-400 font-semibold uppercase">🏔️ Djupast Utanför Pist (Topp)</div>
+          <div class="text-xl sm:text-2xl font-bold mt-0.5">${deepestOffpiste.name} <span class="text-indigo-300">(${deepestOffpiste.offpisteDepthCm} cm)</span></div>
+          <div class="text-slate-400 text-xs sm:text-sm mt-0.5">${deepestOffpiste.country} • Mätt på ${deepestOffpiste.topElev} m ö.h.</div>
         </div>
-        <div class="glass rounded-2xl p-5 border-l-4 border-emerald-400">
-          <div class="text-xs text-emerald-400 font-semibold uppercase">🎿 Djupast i Pist</div>
-          <div class="text-2xl font-bold mt-1">${deepestPiste.name} (${deepestPiste.pisteDepthCm} cm)</div>
-          <div class="text-slate-400 text-sm">${deepestPiste.country} • Mätt på ${deepestPiste.pisteElev} m ö.h.</div>
+        <div class="glass rounded-2xl p-4 sm:p-5 border-l-4 border-emerald-400">
+          <div class="text-[11px] sm:text-xs text-emerald-400 font-semibold uppercase">🎿 Djupast i Pist</div>
+          <div class="text-xl sm:text-2xl font-bold mt-0.5">${deepestPiste.name} <span class="text-emerald-400">(${deepestPiste.pisteDepthCm} cm)</span></div>
+          <div class="text-slate-400 text-xs sm:text-sm mt-0.5">${deepestPiste.country} • Mätt på ${deepestPiste.pisteElev} m ö.h.</div>
         </div>
       `;
     }
@@ -207,18 +215,57 @@
       ['snow', 'offpiste', 'piste'].forEach(f => {
         const btn = document.getElementById('btn-' + f);
         btn.className = f === filter
-          ? 'px-4 py-2 rounded-lg text-sm font-medium bg-sky-500 text-white transition'
-          : 'px-4 py-2 rounded-lg text-sm font-medium bg-slate-800 text-slate-300 hover:bg-slate-700 transition';
+          ? 'px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium bg-sky-500 text-white transition whitespace-nowrap'
+          : 'px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium bg-slate-800 text-slate-300 hover:bg-slate-700 transition whitespace-nowrap';
       });
-      renderTable();
+      renderList();
     }
 
-    function renderTable() {
+    function renderList() {
       let list = [...processedData];
       if (currentFilter === 'offpiste') list.sort((a, b) => b.offpisteDepthCm - a.offpisteDepthCm);
       else if (currentFilter === 'piste') list.sort((a, b) => b.pisteDepthCm - a.pisteDepthCm);
       else list.sort((a, b) => b.total6 - a.total6);
 
+      // 1. Rendera mobilkort
+      document.getElementById('mobile-cards').innerHTML = list.map((r, idx) => `
+        <div onclick="openModal('${r.name.replace("'", "\\'")}')" class="glass rounded-2xl p-4 active:bg-slate-800/90 transition cursor-pointer">
+          <div class="flex justify-between items-start mb-3">
+            <div>
+              <div class="flex items-center gap-2">
+                <span class="text-xs font-bold text-slate-500">#${idx + 1}</span>
+                <span class="font-bold text-base text-white">${r.name}</span>
+              </div>
+              <div class="text-xs text-slate-400 mt-0.5">${r.country} • Pist ${r.pisteElev}m / Topp ${r.topElev}m</div>
+            </div>
+            <div class="text-right">
+              <span class="inline-block px-2.5 py-1 rounded-lg bg-sky-500/15 text-sky-400 font-bold text-xs">Totalt +${r.total6} cm</span>
+              <div class="text-[11px] text-slate-400 mt-1">${r.avgTemp}°C • ${r.maxWind} km/h</div>
+            </div>
+          </div>
+          
+          <div class="grid grid-cols-4 gap-1.5 pt-2.5 border-t border-slate-800/90 text-center">
+            <div class="bg-slate-900/60 rounded-lg p-2">
+              <div class="text-[10px] text-slate-400">I pist</div>
+              <div class="text-xs font-bold text-emerald-400 mt-0.5">${r.pisteDepthCm} cm</div>
+            </div>
+            <div class="bg-slate-900/60 rounded-lg p-2">
+              <div class="text-[10px] text-slate-400">Utanför</div>
+              <div class="text-xs font-bold text-indigo-300 mt-0.5">${r.offpisteDepthCm} cm</div>
+            </div>
+            <div class="bg-slate-900/60 rounded-lg p-2">
+              <div class="text-[10px] text-slate-400">Senaste 3d</div>
+              <div class="text-xs font-semibold text-slate-200 mt-0.5">+${r.past3} cm</div>
+            </div>
+            <div class="bg-slate-900/60 rounded-lg p-2">
+              <div class="text-[10px] text-slate-400">Komm. 3d</div>
+              <div class="text-xs font-bold text-sky-400 mt-0.5">+${r.next3} cm</div>
+            </div>
+          </div>
+        </div>
+      `).join('');
+
+      // 2. Rendera desktoptabell
       document.getElementById('resort-rows').innerHTML = list.map(r => `
         <tr onclick="openModal('${r.name.replace("'", "\\'")}')" class="hover:bg-slate-800/60 cursor-pointer transition">
           <td class="p-4">
@@ -254,7 +301,7 @@
       chartInstance = new Chart(ctx, {
         type: 'bar',
         data: {
-          labels: r.dates.map((d, i) => i < 3 ? `${d} (Hist)` : `${d} (Prog)`),
+          labels: r.dates.map((d, i) => i < 3 ? `${d.slice(5)} (Hist)` : `${d.slice(5)} (Prog)`),
           datasets: [{
             label: 'Nysnö (cm)',
             data: r.dailySnow,
