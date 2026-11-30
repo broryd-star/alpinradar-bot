@@ -27,7 +27,28 @@ RESORTS = [
     {"name": "Alagna / Monterosa", "country": "Italien", "lat": 45.8539, "lon": 7.9372, "piste_elev": 2050, "top_elev": 3275},
     {"name": "Åre", "country": "Sverige", "lat": 63.3990, "lon": 13.0815, "piste_elev": 750, "top_elev": 1274},
     {"name": "Riksgränsen", "country": "Sverige", "lat": 68.4267, "lon": 18.1264, "piste_elev": 600, "top_elev": 909},
-    {"name": "Hemsedal", "country": "Norge", "lat": 60.8628, "lon": 8.5519, "piste_elev": 950, "top_elev": 1450},
+    {"name": "def send_email(html_content, top_resort, top_snow):
+    api_key = os.environ["RESEND_API_KEY"]
+    recipients = [email.strip() for email in os.environ["RECIPIENT_EMAIL"].split(",") if email.strip()]
+
+    res = requests.post(
+        "https://api.resend.com/emails",
+        headers={
+            "Authorization": f"Bearer {api_key}",
+            "Content-Type": "application/json"
+        },
+        json={
+            "from": "Go2snow <onboarding@resend.dev>",
+            "to": recipients,
+            "subject": f"❄️ Snörapport: {top_resort} toppar med {top_snow} cm snö (6d)",
+            "html": html_content
+        },
+        timeout=20
+    )
+    if not res.ok:
+        print("Fel från Resend:", res.status_code, res.text)
+    res.raise_for_status()
+    print("Mejl skickat! Svar:", res.json())Hemsedal", "country": "Norge", "lat": 60.8628, "lon": 8.5519, "piste_elev": 950, "top_elev": 1450},
 ]
 
 def get_session():
@@ -196,20 +217,39 @@ def build_html_email(results):
     return html, top_resort["name"], top_resort["total_6d_snow"]
 
 def send_email(html_content, top_resort, top_snow):
-    api_key = os.environ["RESEND_API_KEY"]
-    recipients = [email.strip() for email in os.environ["RECIPIENT_EMAIL"].split(",") if email.strip()]
+    api_key = os.environ["BREVO_API_KEY"]
+    list_id = 2  # ID på din kontaktlista i Brevo
+    sender_email = "DIN_EGEN_EPOST@GMAIL.COM"  # Byt till din registrerade e-post i Brevo
 
-    res = requests.post(
-        "https://api.resend.com/emails",
-        headers={
-            "Authorization": f"Bearer {api_key}",
-            "Content-Type": "application/json"
-        },
-        json={
-            "from": "Go2snow <onboarding@resend.dev>",
-            "to": recipients,
-            "subject": f"❄️ Snörapport: {top_resort} toppar med {top_snow} cm snö (6d)",
-            "html": html_content
+    headers = {
+        "api-key": api_key,
+        "Content-Type": "application/json",
+        "Accept": "application/json"
+    }
+
+    # 1. Hämta alla aktiva prenumeranter från din Brevo-lista
+    contacts_res = requests.get(f"https://api.brevo.com/v3/contacts/lists/{list_id}/contacts", headers=headers, timeout=15)
+    contacts_res.raise_for_status()
+    subscribers = [{"email": c["email"]} for c in contacts_res.json().get("contacts", []) if not c.get("emailBlacklisted")]
+
+    if not subscribers:
+        print("Inga prenumeranter i listan än.")
+        return
+
+    # 2. Skicka mejlet till alla i listan (med BCC så ingen ser varandras adresser)
+    payload = {
+        "sender": {"name": "AlpinRadar Europa", "email": sender_email},
+        "to": [{"email": sender_email}],
+        "bcc": subscribers,
+        "subject": f"❄️ Snörapport: {top_resort} toppar med {top_snow} cm snö (6d)",
+        "htmlContent": html_content
+    }
+
+    res = requests.post("https://api.brevo.com/v3/smtp/email", headers=headers, json=payload, timeout=20)
+    if not res.ok:
+        print("Fel från Brevo:", res.status_code, res.text)
+    res.raise_for_status()
+    print(f"Mejl skickat till {len(subscribers)} prenumeranter!")
         },
         timeout=20
     )
