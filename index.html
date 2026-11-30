@@ -36,23 +36,16 @@
     </div>
 
     <!-- Enkel prenumerationsbox -->
-<div class="glass rounded-2xl p-5 mb-8 flex flex-col sm:flex-row items-center justify-between gap-4 border border-sky-500/30">
-  <div>
-    <h3 class="text-base font-bold text-white">📬 Få söndagsrapporten direkt i inkorgen</h3>
-    <p class="text-slate-400 text-xs mt-0.5">Varje söndag kl. 19:00 skickar vi en sammanfattning av snöläget i pist och offpist.</p>
-  </div>
-
-  <!-- Enkel prenumerationsbox -->
-<div class="glass rounded-2xl p-5 mb-8 flex flex-col sm:flex-row items-center justify-between gap-4 border border-sky-500/30">
-  <div>
-    <h3 class="text-base font-bold text-white">📬 Få söndagsrapporten direkt i inkorgen</h3>
-    <p class="text-slate-400 text-xs mt-0.5">Varje söndag kl. 19:00 skickar vi en sammanfattning av snöläget i pist och offpist.</p>
-  </div>
-  <a href="https://6f209dd9.sibforms.com/serve/MUIFAHukvf3ixRKsvFLxls1QLnISSf373r2Z2_aGH9vp9zxMvQTsS-zkVltjapIwG8Cdm0loMhzZ2fGXB-b4z_lg7XtEoLlwXVPMOqziLRPRoqo3UbvSQSZt7aboOk1jIjDn0jJXOALECKOJxRpeD9KOuL_JUKv0Z75ldu3AfyfbQ8i2UBvb_xWpGsqoXrXtZ7HBe_SuTDw-KxsWDw=" target="_blank"
-    class="px-5 py-2.5 rounded-lg bg-sky-500 hover:bg-sky-400 text-white font-semibold text-sm transition whitespace-nowrap">
-    Prenumerera gratis →
-  </a>
-</div>
+    <div class="glass rounded-2xl p-5 mb-8 flex flex-col sm:flex-row items-center justify-between gap-4 border border-sky-500/30">
+      <div>
+        <h3 class="text-base font-bold text-white">📬 Få söndagsrapporten direkt i inkorgen</h3>
+        <p class="text-slate-400 text-xs mt-0.5">Varje söndag kl. 19:00 skickar vi en sammanfattning av snöläget i pist och offpist.</p>
+      </div>
+      <a href="https://6f209dd9.sibforms.com/serve/MUIFAHukvf3ixRKsvFLxls1QLnISSf373r2Z2_aGH9vp9zxMvQTsS-zkVltjapIwG8Cdm0loMhzZ2fGXB-b4z_lg7XtEoLlwXVPMOqziLRPRoqo3UbvSQSZt7aboOk1jIjDn0jJXOALECKOJxRpeD9KOuL_JUKv0Z75ldu3AfyfbQ8i2UBvb_xWpGsqoXrXtZ7HBe_SuTDw-KxsWDw=" target="_blank"
+        class="px-5 py-2.5 rounded-lg bg-sky-500 hover:bg-sky-400 text-white font-semibold text-sm transition whitespace-nowrap">
+        Prenumerera gratis →
+      </a>
+    </div>
     
     <!-- Toppkort -->
     <div id="highlights" class="hidden grid grid-cols-1 md:grid-cols-3 gap-4 mb-8"></div>
@@ -154,7 +147,6 @@
     }
 
     async function loadWeather() {
-      // Hämtar toppdata (offpist + prognos) och pisthöjdsdata parallellt
       const [topResults, pisteResults] = await Promise.all([
         fetchBatch('topElev', true),
         fetchBatch('pisteElev', false)
@@ -183,111 +175,3 @@
       document.getElementById('loader').classList.add('hidden');
       document.getElementById('highlights').classList.remove('hidden');
       document.getElementById('table-container').classList.remove('hidden');
-      renderHighlights();
-      renderTable();
-    }
-
-    function renderHighlights() {
-      const mostSnowNext3 = [...processedData].sort((a, b) => b.next3 - a.next3)[0];
-      const deepestOffpiste = [...processedData].sort((a, b) => b.offpisteDepthCm - a.offpisteDepthCm)[0];
-      const deepestPiste = [...processedData].sort((a, b) => b.pisteDepthCm - a.pisteDepthCm)[0];
-
-      document.getElementById('highlights').innerHTML = `
-        <div class="glass rounded-2xl p-5 border-l-4 border-sky-400">
-          <div class="text-xs text-sky-400 font-semibold uppercase">❄️ Mest Snö Kommande 3d</div>
-          <div class="text-2xl font-bold mt-1">${mostSnowNext3.name} (+${mostSnowNext3.next3} cm)</div>
-          <div class="text-slate-400 text-sm">${mostSnowNext3.country} • Senaste 3d: +${mostSnowNext3.past3} cm</div>
-        </div>
-        <div class="glass rounded-2xl p-5 border-l-4 border-indigo-400">
-          <div class="text-xs text-indigo-400 font-semibold uppercase">🏔️ Djupast Utanför Pist (Topp)</div>
-          <div class="text-2xl font-bold mt-1">${deepestOffpiste.name} (${deepestOffpiste.offpisteDepthCm} cm)</div>
-          <div class="text-slate-400 text-sm">${deepestOffpiste.country} • Mätt på ${deepestOffpiste.topElev} m ö.h.</div>
-        </div>
-        <div class="glass rounded-2xl p-5 border-l-4 border-emerald-400">
-          <div class="text-xs text-emerald-400 font-semibold uppercase">🎿 Djupast i Pist</div>
-          <div class="text-2xl font-bold mt-1">${deepestPiste.name} (${deepestPiste.pisteDepthCm} cm)</div>
-          <div class="text-slate-400 text-sm">${deepestPiste.country} • Mätt på ${deepestPiste.pisteElev} m ö.h.</div>
-        </div>
-      `;
-    }
-
-    function setFilter(filter) {
-      currentFilter = filter;
-      ['snow', 'offpiste', 'piste'].forEach(f => {
-        const btn = document.getElementById('btn-' + f);
-        btn.className = f === filter
-          ? 'px-4 py-2 rounded-lg text-sm font-medium bg-sky-500 text-white transition'
-          : 'px-4 py-2 rounded-lg text-sm font-medium bg-slate-800 text-slate-300 hover:bg-slate-700 transition';
-      });
-      renderTable();
-    }
-
-    function renderTable() {
-      let list = [...processedData];
-      if (currentFilter === 'offpiste') list.sort((a, b) => b.offpisteDepthCm - a.offpisteDepthCm);
-      else if (currentFilter === 'piste') list.sort((a, b) => b.pisteDepthCm - a.pisteDepthCm);
-      else list.sort((a, b) => b.total6 - a.total6);
-
-      document.getElementById('resort-rows').innerHTML = list.map(r => `
-        <tr onclick="openModal('${r.name.replace("'", "\\'")}')" class="hover:bg-slate-800/60 cursor-pointer transition">
-          <td class="p-4">
-            <div class="font-bold text-white">${r.name}</div>
-            <div class="text-xs text-slate-400">${r.country} • Pist ${r.pisteElev}m / Topp ${r.topElev}m</div>
-          </td>
-          <td class="p-4 text-right font-semibold text-emerald-400">${r.pisteDepthCm} cm</td>
-          <td class="p-4 text-right font-semibold text-indigo-300">${r.offpisteDepthCm} cm</td>
-          <td class="p-4 text-right text-slate-300">+${r.past3} cm</td>
-          <td class="p-4 text-right font-bold text-sky-400">+${r.next3} cm</td>
-          <td class="p-4 text-right font-semibold text-white">${r.total6} cm</td>
-          <td class="p-4 text-right text-slate-300">${r.avgTemp}°C / ${r.maxWind} km/h</td>
-        </tr>
-      `).join('');
-    }
-
-    function openModal(name) {
-      const r = processedData.find(item => item.name === name);
-      if (!r) return;
-      document.getElementById('modal-title').innerText = `${r.name} (${r.country})`;
-      document.getElementById('modal-subtitle').innerText = `Snöfall dag för dag på ${r.topElev} m ö.h.`;
-      document.getElementById('modal-piste-depth').innerText = `${r.pisteDepthCm} cm (${r.pisteElev} m)`;
-      document.getElementById('modal-offpiste-depth').innerText = `${r.offpisteDepthCm} cm (${r.topElev} m)`;
-      
-      document.getElementById('modal-warning').innerHTML = (r.total6 > 25 && r.maxWind > 40)
-        ? `⚠️ <strong>Vindtransport:</strong> Kraftig vind (${r.maxWind} km/h) i kombination med nysnö ökar risken för drevsnöflak utanför pist. Kontrollera lokal lavinprognos.`
-        : `ℹ️ <strong>Vindbild:</strong> Maxvind ${r.maxWind} km/h kommande 3 dagar. Kontrollera alltid lokal lavinprognos innan offpiståkning.`;
-
-      document.getElementById('modal').classList.remove('hidden');
-
-      const ctx = document.getElementById('snowChart').getContext('2d');
-      if (chartInstance) chartInstance.destroy();
-      chartInstance = new Chart(ctx, {
-        type: 'bar',
-        data: {
-          labels: r.dates.map((d, i) => i < 3 ? `${d} (Hist)` : `${d} (Prog)`),
-          datasets: [{
-            label: 'Nysnö (cm)',
-            data: r.dailySnow,
-            backgroundColor: r.dates.map((_, i) => i < 3 ? '#818cf8' : '#38bdf8'),
-            borderRadius: 6
-          }]
-        },
-        options: {
-          responsive: true,
-          maintainAspectRatio: false,
-          plugins: { legend: { display: false } },
-          scales: {
-            y: { beginAtZero: true, grid: { color: 'rgba(148,163,184,0.1)' }, ticks: { color: '#94a3b8' } },
-            x: { grid: { display: false }, ticks: { color: '#94a3b8', font: { size: 11 } } }
-          }
-        }
-      });
-    }
-
-    function closeModal(e) {
-      if (e.target.id === 'modal') document.getElementById('modal').classList.add('hidden');
-    }
-
-    loadWeather();
-  </script>
-</body>
-</html>
