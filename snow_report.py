@@ -6,7 +6,7 @@ from urllib3.util.retry import Retry
 from datetime import datetime
 
 # Länk till din GitHub Pages-dashboard
-DASHBOARD_URL = "https://mikaelsven.github.io/alpinradar-bot/"
+DASHBOARD_URL = "https://broryd-star.github.io/alpinradar-bot/"
 
 # Lista över 18 europeiska skidorter med både pisthöjd (piste_elev) och topphöjd (top_elev)
 RESORTS = [
@@ -176,7 +176,7 @@ def build_html_email(results):
 
                 <!-- CTA-knapp till Live Dashboard -->
                 <div style="text-align: center; margin: 28px 0 20px;">
-                    <a href="{https://broryd-star.github.io/alpinradar-bot/}" style="background-color: #0284c7; color: #ffffff; text-decoration: none; padding: 14px 28px; border-radius: 10px; font-weight: bold; font-size: 15px; display: inline-block;">
+                   <a href="{DASHBOARD_URL}" style="background-color: #0284c7; color: #ffffff; text-decoration: none; padding: 14px 28px; border-radius: 10px; font-weight: bold; font-size: 15px; display: inline-block;">
                         📊 Öppna Live Dashboard & Alla 18 Orter →
                     </a>
                 </div>
