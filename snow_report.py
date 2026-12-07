@@ -219,7 +219,7 @@ def build_html_email(results):
 def send_email(html_content, top_resort, top_snow):
     api_key = os.environ["BREVO_API_KEY"]
     list_id = 2  # ID på din kontaktlista i Brevo
-    sender_email = "DIN_EGEN_EPOST@GMAIL.COM"  # Byt till din registrerade e-post i Brevo
+    sender_email = "broryd@gmail.com"  # Byt till din registrerade e-post i Brevo
 
     headers = {
         "api-key": api_key,
