@@ -24,6 +24,5 @@ jobs:
 
       - name: Kör snörapport och skicka mejl
         env:
-          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
-          RECIPIENT_EMAIL: ${{ secrets.RECIPIENT_EMAIL }}
+        BREVO_API_KEY: ${{ secrets.BREVO_API_KEY }}
         run: python snow_report.py
