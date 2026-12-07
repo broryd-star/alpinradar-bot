@@ -6,7 +6,7 @@ from urllib3.util.retry import Retry
 from datetime import datetime
 
 # Länk till din GitHub Pages-dashboard
-DASHBOARD_URL = "https://broryd-star.github.io/alpinradar-bot/"
+DASHBOARD_URL = "https://mikaelsven.github.io/alpinradar-bot/"
 
 # Lista över 18 europeiska skidorter med både pisthöjd (piste_elev) och topphöjd (top_elev)
 RESORTS = [
@@ -27,28 +27,7 @@ RESORTS = [
     {"name": "Alagna / Monterosa", "country": "Italien", "lat": 45.8539, "lon": 7.9372, "piste_elev": 2050, "top_elev": 3275},
     {"name": "Åre", "country": "Sverige", "lat": 63.3990, "lon": 13.0815, "piste_elev": 750, "top_elev": 1274},
     {"name": "Riksgränsen", "country": "Sverige", "lat": 68.4267, "lon": 18.1264, "piste_elev": 600, "top_elev": 909},
-    {"name": "def send_email(html_content, top_resort, top_snow):
-    api_key = os.environ["RESEND_API_KEY"]
-    recipients = [email.strip() for email in os.environ["RECIPIENT_EMAIL"].split(",") if email.strip()]
-
-    res = requests.post(
-        "https://api.resend.com/emails",
-        headers={
-            "Authorization": f"Bearer {api_key}",
-            "Content-Type": "application/json"
-        },
-        json={
-            "from": "Go2snow <onboarding@resend.dev>",
-            "to": recipients,
-            "subject": f"❄️ Snörapport: {top_resort} toppar med {top_snow} cm snö (6d)",
-            "html": html_content
-        },
-        timeout=20
-    )
-    if not res.ok:
-        print("Fel från Resend:", res.status_code, res.text)
-    res.raise_for_status()
-    print("Mejl skickat! Svar:", res.json())Hemsedal", "country": "Norge", "lat": 60.8628, "lon": 8.5519, "piste_elev": 950, "top_elev": 1450},
+    {"name": "Hemsedal", "country": "Norge", "lat": 60.8628, "lon": 8.5519, "piste_elev": 950, "top_elev": 1450},
 ]
 
 def get_session():
@@ -111,7 +90,6 @@ def analyze_resorts():
     return results
 
 def build_html_email(results):
-    # Sortera fram vinnarna för toppkorten och topp 10-listan
     by_total_snow = sorted(results, key=lambda x: x["total_6d_snow"], reverse=True)
     most_next_3d = sorted(results, key=lambda x: x["next_3d_snow"], reverse=True)[0]
     deepest_offpiste = sorted(results, key=lambda x: x["offpiste_depth_cm"], reverse=True)[0]
@@ -136,7 +114,6 @@ def build_html_email(results):
         </tr>
         """
 
-    # Varningstext om mycket snö + hård vind på toppvalet
     top_resort = by_total_snow[0]
     wind_note = (
         f"⚠️ <strong>Drevsnövarning i {top_resort['name']}:</strong> Kraftig vind ({top_resort['wind']} km/h) i kombination med nysnö skapar instabila drevsnöflak utanför pist."
@@ -219,7 +196,7 @@ def build_html_email(results):
 def send_email(html_content, top_resort, top_snow):
     api_key = os.environ["BREVO_API_KEY"]
     list_id = 2  # ID på din kontaktlista i Brevo
-    sender_email = "broryd@gmail.com"  # Byt till din registrerade e-post i Brevo
+    sender_email = "broryd@GMAIL.COM"  # Byt till din registrerade e-post i Brevo
 
     headers = {
         "api-key": api_key,
@@ -250,13 +227,6 @@ def send_email(html_content, top_resort, top_snow):
         print("Fel från Brevo:", res.status_code, res.text)
     res.raise_for_status()
     print(f"Mejl skickat till {len(subscribers)} prenumeranter!")
-        },
-        timeout=20
-    )
-    if not res.ok:
-        print("Fel från Resend:", res.status_code, res.text)
-    res.raise_for_status()
-    print("Mejl skickat! Svar:", res.json())
 
 if __name__ == "__main__":
     analyzed = analyze_resorts()
