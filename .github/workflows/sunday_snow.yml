@@ -2,10 +2,8 @@ name: Söndagsrapport Skidor
 
 on:
   schedule:
-    # Körs varje söndag kl. 18:00 UTC (vilket är 19:00 svensk vintertid)
-    - cron: '0 18 * * 0'
-  # Gör att du även kan klicka "Run workflow" manuellt för att testa direkt!
-  workflow_dispatch:
+    - cron: '0 18 * * 0' # Varje söndag kl. 18:00 UTC (19:00 svensk vintertid)
+  workflow_dispatch:     # Gör att du kan testköra manuellt när som helst
 
 jobs:
   send-snow-report:
@@ -19,10 +17,10 @@ jobs:
         with:
           python-version: '3.11'
 
-      - name: Installera beroenden
+      - name: Installera paket
         run: pip install requests
 
       - name: Kör snörapport och skicka mejl
         env:
-        BREVO_API_KEY: ${{ secrets.BREVO_API_KEY }}
+          BREVO_API_KEY: ${{ secrets.BREVO_API_KEY }}
         run: python snow_report.py
