@@ -176,7 +176,7 @@ def build_html_email(results):
 
                 <!-- CTA-knapp till Live Dashboard -->
                 <div style="text-align: center; margin: 28px 0 20px;">
-                    <a href="{DASHBOARD_URL}" style="background-color: #0284c7; color: #ffffff; text-decoration: none; padding: 14px 28px; border-radius: 10px; font-weight: bold; font-size: 15px; display: inline-block;">
+                    <a href="{https://broryd-star.github.io/alpinradar-bot/}" style="background-color: #0284c7; color: #ffffff; text-decoration: none; padding: 14px 28px; border-radius: 10px; font-weight: bold; font-size: 15px; display: inline-block;">
                         📊 Öppna Live Dashboard & Alla 18 Orter →
                     </a>
                 </div>
