@@ -23,12 +23,12 @@
           <span>❄️ Live Alpin Väderdata • Open-Meteo</span>
         </div>
         <h1 class="text-2xl sm:text-3xl md:text-4xl font-bold text-white tracking-tight">AlpinRadar Europa</h1>
-        <p class="text-slate-400 text-xs sm:text-sm mt-1">Snödjup i & utanför pist samt nysnö senaste 3 och kommande 3 dagarna</p>
+        <p class="text-slate-400 text-xs sm:text-sm mt-1">Snödjup i & utanför pist samt nysnö senaste 3 och kommande 5 dagarna</p>
       </div>
       
       <!-- Filterknappar (horisontellt scrollbara på små mobiler) -->
       <div class="flex gap-2 overflow-x-auto no-scrollbar pb-1 md:pb-0">
-        <button onclick="setFilter('snow')" id="btn-snow" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium bg-sky-500 text-white transition whitespace-nowrap">❄️ Mest nysnö (6d)</button>
+        <button onclick="setFilter('snow')" id="btn-snow" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium bg-sky-500 text-white transition whitespace-nowrap">❄️ Mest nysnö (8d)</button>
         <button onclick="setFilter('offpiste')" id="btn-offpiste" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium bg-slate-800 text-slate-300 hover:bg-slate-700 transition whitespace-nowrap">🏔️ Djupast utanför pist</button>
         <button onclick="setFilter('piste')" id="btn-piste" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium bg-slate-800 text-slate-300 hover:bg-slate-700 transition whitespace-nowrap">🎿 Djupast i pist</button>
       </div>
@@ -37,7 +37,7 @@
     <!-- Laddningsindikator -->
     <div id="loader" class="glass rounded-2xl p-10 text-center my-6">
       <div class="inline-block animate-spin rounded-full h-8 w-8 border-4 border-sky-400 border-t-transparent mb-3"></div>
-      <p class="text-slate-300 text-sm font-medium">Hämtar aktuellt snödjup och prognos för 18 skidorter...</p>
+      <p class="text-slate-300 text-sm font-medium">Hämtar aktuellt snödjup och prognos för 21 skidorter...</p>
     </div>
 
     <!-- Prenumerationsbox (fullbreddsknapp på mobil) -->
@@ -46,7 +46,7 @@
         <h3 class="text-sm sm:text-base font-bold text-white">📬 Få söndagsrapporten direkt i inkorgen</h3>
         <p class="text-slate-400 text-xs mt-0.5 leading-relaxed">Varje söndag kl. 19:00 skickar vi en sammanfattning av snöläget i pist och offpist.</p>
       </div>
-      <a href="https://6f209dd9.sibforms.com/serve/MUIFAHukvf3ixRKsvFLxls1QLnISSf373r2Z2_aGH9vp9zxMvQTsS-zkVltjapIwG8Cdm0loMhzZ2fGXB-b4z_lg7XtEoLlwXVPMOqziLRPRoqo3UbvSQSZt7aboOk1jIjDn0jJXOALECKOJxRpeD9KOuL_JUKv0Z75ldu3AfyfbQ8i2UBvb_xWpGsqoXrXtZ7HBe_SuTDw-KxsWDw==" target="_blank"
+      <a href="https://6f209dd9.sibforms.com/serve/MUIFAHukvf3ixRKsvFLxls1QLnISSf373r2Z2_aGH9vp9zxMvQTsS-zkVltjapIwG8Cdm0loMhzZ2fGXB-b4z_lg7XtEoLlwXVPMOqziLRPRoqo3UbvSQSZt7aboOk1jIjDn0jJXOALECKOJxRpeD9KOuL_JUKv0Z75ldu3AfyfbQ8i2UBvb_xWpGsqoXrXtZ7HBe_SuTDw-KxsWDw=" target="_blank"
         class="w-full sm:w-auto text-center px-5 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 active:scale-[0.99] text-white font-semibold text-sm transition whitespace-nowrap">
         Prenumerera gratis →
       </a>
@@ -68,8 +68,8 @@
               <th class="p-4 text-right">Snödjup i pist</th>
               <th class="p-4 text-right">Utanför pist (topp)</th>
               <th class="p-4 text-right">Nysnö senaste 3d</th>
-              <th class="p-4 text-right">Kommande 3d</th>
-              <th class="p-4 text-right">Totalt (6d)</th>
+              <th class="p-4 text-right">Kommande 5d</th>
+              <th class="p-4 text-right">Totalt (8d)</th>
               <th class="p-4 text-right">Temp / Vind</th>
             </tr>
           </thead>
@@ -146,7 +146,7 @@
         const elevs = batch.map(r => r[elevKey]).join(',');
 
         const params = includeDaily
-          ? `daily=snowfall_sum,temperature_2m_max,wind_speed_10m_max&current=snow_depth&past_days=3&forecast_days=4&timezone=Europe%2FBerlin`
+          ? `daily=snowfall_sum,temperature_2m_max,wind_speed_10m_max&current=snow_depth&past_days=3&forecast_days=6&timezone=Europe%2FBerlin`
           : `current=snow_depth`;
 
         const url = `https://api.open-meteo.com/v1/forecast?latitude=${lats}&longitude=${lons}&elevation=${elevs}&${params}`;
@@ -166,20 +166,20 @@
       processedData = RESORTS.map((resort, idx) => {
         const d = topResults[idx].daily;
         const past3 = +(d.snowfall_sum.slice(0, 3).reduce((a, b) => a + (b || 0), 0)).toFixed(1);
-        const next3 = +(d.snowfall_sum.slice(3, 6).reduce((a, b) => a + (b || 0), 0)).toFixed(1);
-        const total6 = +(past3 + next3).toFixed(1);
+        const next5 = +(d.snowfall_sum.slice(3, 8).reduce((a, b) => a + (b || 0), 0)).toFixed(1);
+        const total8 = +(past3 + next5).toFixed(1);
 
         const offpisteDepthCm = Math.round(((topResults[idx].current?.snow_depth) || 0) * 100);
         const pisteDepthCm = Math.round(((pisteResults[idx].current?.snow_depth) || 0) * 100);
 
-        const avgTemp = +(d.temperature_2m_max.slice(3, 6).reduce((a, b) => a + (b || 0), 0) / 3).toFixed(1);
-        const maxWind = +(Math.max(...d.wind_speed_10m_max.slice(3, 6))).toFixed(1);
+        const avgTemp = +(d.temperature_2m_max.slice(3, 8).reduce((a, b) => a + (b || 0), 0) / 5).toFixed(1);
+        const maxWind = +(Math.max(...d.wind_speed_10m_max.slice(3, 8))).toFixed(1);
 
         return {
           ...resort,
-          past3, next3, total6, offpisteDepthCm, pisteDepthCm, avgTemp, maxWind,
-          dates: d.time.slice(0, 6),
-          dailySnow: d.snowfall_sum.slice(0, 6).map(v => +(v || 0).toFixed(1))
+          past3, next5, total8, offpisteDepthCm, pisteDepthCm, avgTemp, maxWind,
+          dates: d.time.slice(0, 8),
+          dailySnow: d.snowfall_sum.slice(0, 8).map(v => +(v || 0).toFixed(1))
         };
       });
 
@@ -191,15 +191,15 @@
     }
 
     function renderHighlights() {
-      const mostSnowNext3 = [...processedData].sort((a, b) => b.next3 - a.next3)[0];
+      const mostSnowNext5 = [...processedData].sort((a, b) => b.next5 - a.next5)[0];
       const deepestOffpiste = [...processedData].sort((a, b) => b.offpisteDepthCm - a.offpisteDepthCm)[0];
       const deepestPiste = [...processedData].sort((a, b) => b.pisteDepthCm - a.pisteDepthCm)[0];
 
       document.getElementById('highlights').innerHTML = `
         <div class="glass rounded-2xl p-4 sm:p-5 border-l-4 border-sky-400">
-          <div class="text-[11px] sm:text-xs text-sky-400 font-semibold uppercase">❄️ Mest Snö Kommande 3d</div>
-          <div class="text-xl sm:text-2xl font-bold mt-0.5">${mostSnowNext3.name} <span class="text-sky-400">(+${mostSnowNext3.next3} cm)</span></div>
-          <div class="text-slate-400 text-xs sm:text-sm mt-0.5">${mostSnowNext3.country} • Senaste 3d: +${mostSnowNext3.past3} cm</div>
+          <div class="text-[11px] sm:text-xs text-sky-400 font-semibold uppercase">❄️ Mest Snö Kommande 5d</div>
+          <div class="text-xl sm:text-2xl font-bold mt-0.5">${mostSnowNext5.name} <span class="text-sky-400">(+${mostSnowNext5.next5} cm)</span></div>
+          <div class="text-slate-400 text-xs sm:text-sm mt-0.5">${mostSnowNext5.country} • Senaste 3d: +${mostSnowNext5.past3} cm</div>
         </div>
         <div class="glass rounded-2xl p-4 sm:p-5 border-l-4 border-indigo-400">
           <div class="text-[11px] sm:text-xs text-indigo-400 font-semibold uppercase">🏔️ Djupast Utanför Pist (Topp)</div>
@@ -229,7 +229,7 @@
       let list = [...processedData];
       if (currentFilter === 'offpiste') list.sort((a, b) => b.offpisteDepthCm - a.offpisteDepthCm);
       else if (currentFilter === 'piste') list.sort((a, b) => b.pisteDepthCm - a.pisteDepthCm);
-      else list.sort((a, b) => b.total6 - a.total6);
+      else list.sort((a, b) => b.total8 - a.total8);
 
       // 1. Rendera mobilkort
       document.getElementById('mobile-cards').innerHTML = list.map((r, idx) => `
@@ -243,7 +243,7 @@
               <div class="text-xs text-slate-400 mt-0.5">${r.country} • Pist ${r.pisteElev}m / Topp ${r.topElev}m</div>
             </div>
             <div class="text-right">
-              <span class="inline-block px-2.5 py-1 rounded-lg bg-sky-500/15 text-sky-400 font-bold text-xs">Totalt +${r.total6} cm</span>
+              <span class="inline-block px-2.5 py-1 rounded-lg bg-sky-500/15 text-sky-400 font-bold text-xs">Totalt +${r.total8} cm</span>
               <div class="text-[11px] text-slate-400 mt-1">${r.avgTemp}°C • ${r.maxWind} km/h</div>
             </div>
           </div>
@@ -262,8 +262,8 @@
               <div class="text-xs font-semibold text-slate-200 mt-0.5">+${r.past3} cm</div>
             </div>
             <div class="bg-slate-900/60 rounded-lg p-2">
-              <div class="text-[10px] text-slate-400">Komm. 3d</div>
-              <div class="text-xs font-bold text-sky-400 mt-0.5">+${r.next3} cm</div>
+              <div class="text-[10px] text-slate-400">Komm. 5d</div>
+              <div class="text-xs font-bold text-sky-400 mt-0.5">+${r.next5} cm</div>
             </div>
           </div>
         </div>
@@ -279,8 +279,8 @@
           <td class="p-4 text-right font-semibold text-emerald-400">${r.pisteDepthCm} cm</td>
           <td class="p-4 text-right font-semibold text-indigo-300">${r.offpisteDepthCm} cm</td>
           <td class="p-4 text-right text-slate-300">+${r.past3} cm</td>
-          <td class="p-4 text-right font-bold text-sky-400">+${r.next3} cm</td>
-          <td class="p-4 text-right font-semibold text-white">${r.total6} cm</td>
+          <td class="p-4 text-right font-bold text-sky-400">+${r.next5} cm</td>
+          <td class="p-4 text-right font-semibold text-white">${r.total8} cm</td>
           <td class="p-4 text-right text-slate-300">${r.avgTemp}°C / ${r.maxWind} km/h</td>
         </tr>
       `).join('');
@@ -294,9 +294,9 @@
       document.getElementById('modal-piste-depth').innerText = `${r.pisteDepthCm} cm (${r.pisteElev} m)`;
       document.getElementById('modal-offpiste-depth').innerText = `${r.offpisteDepthCm} cm (${r.topElev} m)`;
       
-      document.getElementById('modal-warning').innerHTML = (r.total6 > 25 && r.maxWind > 40)
+      document.getElementById('modal-warning').innerHTML = (r.total8 > 25 && r.maxWind > 40)
         ? `⚠️ <strong>Vindtransport:</strong> Kraftig vind (${r.maxWind} km/h) i kombination med nysnö ökar risken för drevsnöflak utanför pist. Kontrollera lokal lavinprognos.`
-        : `ℹ️ <strong>Vindbild:</strong> Maxvind ${r.maxWind} km/h kommande 3 dagar. Kontrollera alltid lokal lavinprognos innan offpiståkning.`;
+        : `ℹ️ <strong>Vindbild:</strong> Maxvind ${r.maxWind} km/h kommande 5 dagar. Kontrollera alltid lokal lavinprognos innan offpiståkning.`;
 
       document.getElementById('modal').classList.remove('hidden');
 
