@@ -28,6 +28,9 @@ RESORTS = [
     {"name": "Åre", "country": "Sverige", "lat": 63.3990, "lon": 13.0815, "piste_elev": 750, "top_elev": 1274},
     {"name": "Riksgränsen", "country": "Sverige", "lat": 68.4267, "lon": 18.1264, "piste_elev": 600, "top_elev": 909},
     {"name": "Hemsedal", "country": "Norge", "lat": 60.8628, "lon": 8.5519, "piste_elev": 950, "top_elev": 1450},
+    {"name": "Zell am See", "country": "Österrike", "lat": 47.3292, "lon": 12.7378, "piste_elev": 1400, "top_elev": 1965},
+    {"name": "Klövsjö", "country": "Sverige", "lat": 62.5078, "lon": 14.1772, "piste_elev": 650, "top_elev": 875},
+    {"name": "Lofsdalen", "country": "Sverige", "lat": 62.1260, "lon": 13.2680, "piste_elev": 850, "top_elev": 1125},
 ]
 
 def get_session():
