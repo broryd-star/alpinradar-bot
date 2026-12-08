@@ -8,7 +8,7 @@ from datetime import datetime
 # Länk till din GitHub Pages-dashboard
 DASHBOARD_URL = "https://broryd-star.github.io/alpinradar-bot/"
 
-# Lista över 18 europeiska skidorter med både pisthöjd (piste_elev) och topphöjd (top_elev)
+# Lista över 21 skidorter med både pisthöjd (piste_elev) och topphöjd (top_elev)
 RESORTS = [
     {"name": "Chamonix", "country": "Frankrike", "lat": 45.9237, "lon": 6.8694, "piste_elev": 2000, "top_elev": 3275},
     {"name": "Val d'Isère", "country": "Frankrike", "lat": 45.4480, "lon": 6.9800, "piste_elev": 2300, "top_elev": 3456},
@@ -49,7 +49,7 @@ def fetch_batch(session, elev_key, include_daily):
         elevs = ",".join(str(r[elev_key]) for r in batch)
 
         params = (
-            "daily=snowfall_sum,temperature_2m_max,wind_speed_10m_max&current=snow_depth&past_days=3&forecast_days=4&timezone=Europe%2FBerlin"
+            "daily=snowfall_sum,temperature_2m_max,wind_speed_10m_max&current=snow_depth&past_days=3&forecast_days=6&timezone=Europe%2FBerlin"
             if include_daily else "current=snow_depth"
         )
         url = f"https://api.open-meteo.com/v1/forecast?latitude={lats}&longitude={lons}&elevation={elevs}&{params}"
@@ -69,22 +69,22 @@ def analyze_resorts():
     for idx, resort in enumerate(RESORTS):
         daily = top_data[idx]["daily"]
         past_3d_snow = round(sum(v or 0 for v in daily["snowfall_sum"][0:3]), 1)
-        next_3d_snow = round(sum(v or 0 for v in daily["snowfall_sum"][3:6]), 1)
-        total_6d_snow = round(past_3d_snow + next_3d_snow, 1)
+        next_5d_snow = round(sum(v or 0 for v in daily["snowfall_sum"][3:8]), 1)
+        total_8d_snow = round(past_3d_snow + next_5d_snow, 1)
 
         offpiste_depth_cm = round((top_data[idx].get("current", {}).get("snow_depth") or 0) * 100)
         piste_depth_cm = round((piste_data[idx].get("current", {}).get("snow_depth") or 0) * 100)
 
-        temps = [v for v in daily["temperature_2m_max"][3:6] if v is not None]
-        winds = [v for v in daily["wind_speed_10m_max"][3:6] if v is not None]
+        temps = [v for v in daily["temperature_2m_max"][3:8] if v is not None]
+        winds = [v for v in daily["wind_speed_10m_max"][3:8] if v is not None]
         avg_temp = round(sum(temps) / len(temps), 1) if temps else 0.0
         max_wind = round(max(winds), 1) if winds else 0.0
 
         results.append({
             **resort,
             "past_3d_snow": past_3d_snow,
-            "next_3d_snow": next_3d_snow,
-            "total_6d_snow": total_6d_snow,
+            "next_5d_snow": next_5d_snow,
+            "total_8d_snow": total_8d_snow,
             "piste_depth_cm": piste_depth_cm,
             "offpiste_depth_cm": offpiste_depth_cm,
             "temp": avg_temp,
@@ -93,8 +93,8 @@ def analyze_resorts():
     return results
 
 def build_html_email(results):
-    by_total_snow = sorted(results, key=lambda x: x["total_6d_snow"], reverse=True)
-    most_next_3d = sorted(results, key=lambda x: x["next_3d_snow"], reverse=True)[0]
+    by_total_snow = sorted(results, key=lambda x: x["total_8d_snow"], reverse=True)
+    most_next_5d = sorted(results, key=lambda x: x["next_5d_snow"], reverse=True)[0]
     deepest_offpiste = sorted(results, key=lambda x: x["offpiste_depth_cm"], reverse=True)[0]
     deepest_piste = sorted(results, key=lambda x: x["piste_depth_cm"], reverse=True)[0]
 
@@ -112,7 +112,7 @@ def build_html_email(results):
             <td style="padding: 12px 6px; text-align: right; color: #059669; font-weight: bold;">{r['piste_depth_cm']} cm</td>
             <td style="padding: 12px 6px; text-align: right; color: #4f46e5; font-weight: bold;">{r['offpiste_depth_cm']} cm</td>
             <td style="padding: 12px 6px; text-align: right; color: #475569;">+{r['past_3d_snow']} cm</td>
-            <td style="padding: 12px 6px; text-align: right; color: #0284c7; font-weight: bold;">+{r['next_3d_snow']} cm</td>
+            <td style="padding: 12px 6px; text-align: right; color: #0284c7; font-weight: bold;">+{r['next_5d_snow']} cm</td>
             <td style="padding: 12px 8px; text-align: right; color: #475569; font-size: 12px;">{r['temp']}°C<br>{r['wind']} km/h</td>
         </tr>
         """
@@ -120,8 +120,8 @@ def build_html_email(results):
     top_resort = by_total_snow[0]
     wind_note = (
         f"⚠️ <strong>Drevsnövarning i {top_resort['name']}:</strong> Kraftig vind ({top_resort['wind']} km/h) i kombination med nysnö skapar instabila drevsnöflak utanför pist."
-        if (top_resort["total_6d_snow"] > 25 and top_resort["wind"] > 40)
-        else f"ℹ️ <strong>Vindbild i {top_resort['name']}:</strong> Maxvind {top_resort['wind']} km/h kommande 3 dagar."
+        if (top_resort["total_8d_snow"] > 25 and top_resort["wind"] > 40)
+        else f"ℹ️ <strong>Vindbild i {top_resort['name']}:</strong> Maxvind {top_resort['wind']} km/h kommande 5 dagar."
     )
 
     html = f"""
@@ -132,7 +132,7 @@ def build_html_email(results):
             <div style="background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%); color: #ffffff; padding: 28px 24px;">
                 <div style="color: #38bdf8; font-size: 11px; font-weight: bold; letter-spacing: 1px; text-transform: uppercase;">AlpinRadar Europa • Veckorapport</div>
                 <h1 style="margin: 6px 0 4px; font-size: 24px; font-weight: 800;">❄️ Snöläget i Alperna & Skandinavien</h1>
-                <p style="margin: 0; color: #94a3b8; font-size: 13px;">Uppdaterad {date_str} • Snödjup i/utanför pist samt 6-dagars snöfönster</p>
+                <p style="margin: 0; color: #94a3b8; font-size: 13px;">Uppdaterad {date_str} • Snödjup i/utanför pist samt 8-dagars snöfönster</p>
             </div>
 
             <!-- 3 Highlight-kort -->
@@ -140,9 +140,9 @@ def build_html_email(results):
                 <table style="width: 100%; border-collapse: separate; border-spacing: 8px 0; margin: 0 -8px;">
                     <tr>
                         <td style="width: 33%; background: #f0f9ff; border: 1px solid #bae6fd; border-radius: 10px; padding: 12px; vertical-align: top;">
-                            <div style="font-size: 11px; font-weight: bold; color: #0284c7; text-transform: uppercase;">❄️ Mest Snö (3d)</div>
-                            <div style="font-size: 16px; font-weight: 800; color: #0f172a; margin-top: 4px;">{most_next_3d['name']}</div>
-                            <div style="font-size: 13px; color: #0369a1; font-weight: bold;">+{most_next_3d['next_3d_snow']} cm</div>
+                            <div style="font-size: 11px; font-weight: bold; color: #0284c7; text-transform: uppercase;">❄️ Mest Snö (5d)</div>
+                            <div style="font-size: 16px; font-weight: 800; color: #0f172a; margin-top: 4px;">{most_next_5d['name']}</div>
+                            <div style="font-size: 13px; color: #0369a1; font-weight: bold;">+{most_next_5d['next_5d_snow']} cm</div>
                         </td>
                         <td style="width: 33%; background: #eef2ff; border: 1px solid #c7d2fe; border-radius: 10px; padding: 12px; vertical-align: top;">
                             <div style="font-size: 11px; font-weight: bold; color: #4f46e5; text-transform: uppercase;">🏔️ Djupast Offpist</div>
@@ -160,7 +160,7 @@ def build_html_email(results):
 
             <!-- Huvudtabell -->
             <div style="padding: 16px 24px;">
-                <h2 style="font-size: 16px; color: #0f172a; margin: 0 0 12px;">Topp 10: Mest nysnö (senaste 3 + kommande 3 dagar)</h2>
+                <h2 style="font-size: 16px; color: #0f172a; margin: 0 0 12px;">Topp 10: Mest nysnö (senaste 3 + kommande 5 dagar)</h2>
                 <table style="width: 100%; border-collapse: collapse; font-size: 13px;">
                     <thead>
                         <tr style="background-color: #f1f5f9; color: #475569; font-size: 11px; text-transform: uppercase;">
@@ -168,7 +168,7 @@ def build_html_email(results):
                             <th style="padding: 10px 6px; text-align: right;">I pist</th>
                             <th style="padding: 10px 6px; text-align: right;">Utanför</th>
                             <th style="padding: 10px 6px; text-align: right;">Senaste 3d</th>
-                            <th style="padding: 10px 6px; text-align: right;">Kommande 3d</th>
+                            <th style="padding: 10px 6px; text-align: right;">Kommande 5d</th>
                             <th style="padding: 10px 8px; text-align: right;">Temp/Vind</th>
                         </tr>
                     </thead>
@@ -179,8 +179,8 @@ def build_html_email(results):
 
                 <!-- CTA-knapp till Live Dashboard -->
                 <div style="text-align: center; margin: 28px 0 20px;">
-                   <a href="{DASHBOARD_URL}" style="background-color: #0284c7; color: #ffffff; text-decoration: none; padding: 14px 28px; border-radius: 10px; font-weight: bold; font-size: 15px; display: inline-block;">
-                        📊 Öppna Live Dashboard & Alla 18 Orter →
+                    <a href="{DASHBOARD_URL}" style="background-color: #0284c7; color: #ffffff; text-decoration: none; padding: 14px 28px; border-radius: 10px; font-weight: bold; font-size: 15px; display: inline-block;">
+                        📊 Öppna Live Dashboard & Alla 21 Orter →
                     </a>
                 </div>
 
@@ -194,7 +194,7 @@ def build_html_email(results):
         </div>
     </div>
     """
-    return html, top_resort["name"], top_resort["total_6d_snow"]
+    return html, top_resort["name"], top_resort["total_8d_snow"]
 
 def send_email(html_content, top_resort, top_snow):
     api_key = os.environ["BREVO_API_KEY"]
@@ -221,7 +221,7 @@ def send_email(html_content, top_resort, top_snow):
         "sender": {"name": "AlpinRadar Europa", "email": sender_email},
         "to": [{"email": sender_email}],
         "bcc": subscribers,
-        "subject": f"❄️ Snörapport: {top_resort} toppar med {top_snow} cm snö (6d)",
+        "subject": f"❄️ Snörapport: {top_resort} toppar med {top_snow} cm snö (8d)",
         "htmlContent": html_content
     }
 
