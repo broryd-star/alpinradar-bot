@@ -31,6 +31,9 @@ RESORTS = [
     {"name": "Zell am See", "country": "Österrike", "lat": 47.3292, "lon": 12.7378, "piste_elev": 1400, "top_elev": 1965},
     {"name": "Klövsjö", "country": "Sverige", "lat": 62.5078, "lon": 14.1772, "piste_elev": 650, "top_elev": 875},
     {"name": "Lofsdalen", "country": "Sverige", "lat": 62.1260, "lon": 13.2680, "piste_elev": 850, "top_elev": 1125},
+    {"name": "Senja", "country": "Norge", "lat": 69.4330, "lon": 17.3000, "piste_elev": 450, "top_elev": 900},
+    {"name": "Stranda", "country": "Norge", "lat": 62.2900, "lon": 6.8400, "piste_elev": 750, "top_elev": 1139},
+    {"name": "Šar Mountains / Popova Shapka", "country": "Nordmakedonien", "lat": 42.0165, "lon": 20.8860, "piste_elev": 1850, "top_elev": 2510},
 ]
 
 def get_session():
@@ -180,7 +183,7 @@ def build_html_email(results):
                 <!-- CTA-knapp till Live Dashboard -->
                 <div style="text-align: center; margin: 28px 0 20px;">
                     <a href="{DASHBOARD_URL}" style="background-color: #0284c7; color: #ffffff; text-decoration: none; padding: 14px 28px; border-radius: 10px; font-weight: bold; font-size: 15px; display: inline-block;">
-                        📊 Öppna Live Dashboard & Alla 21 Orter →
+                        📊 Öppna Live Dashboard & Alla 24 Orter →
                     </a>
                 </div>
 
